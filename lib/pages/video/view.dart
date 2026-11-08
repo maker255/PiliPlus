@@ -454,11 +454,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (videoDetailController.removeSafeArea) {
-      padding = .zero;
-    } else {
-      padding = MediaQuery.viewPaddingOf(context);
-    }
+    _viewPadding = MediaQuery.viewPaddingOf(context);
 
     final size = MediaQuery.sizeOf(context);
     maxWidth = size.width;
@@ -1255,7 +1251,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   late double maxWidth;
   late double maxHeight;
   bool isWindowMode = false;
-  late EdgeInsets padding;
+  late EdgeInsets _viewPadding;
+  EdgeInsets get padding =>
+      videoDetailController.removeSafeArea ? .zero : _viewPadding;
 
   @override
   Widget build(BuildContext context) {

@@ -20,8 +20,17 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 workspace="$(cd -- "$script_dir/../.." && pwd)"
 cd "$workspace"
 
-# 经 fvm 调用项目锁定的 Flutter 版本（.fvmrc）。
-flutter() { fvm flutter "$@"; }
+# fvm 自身的启动脚本需要 PATH 上已有 dart，而本机没有全局 Dart/Flutter，
+# 只有 fvm 按 .fvmrc 装好的那份 SDK。把它的 bin 直接放到 PATH 前面，
+# flutter/dart 就都指向项目锁定的版本，无需再经过 fvm 转发。
+flutter_sdk="$workspace/.fvm/flutter_sdk"
+if [[ -x "$flutter_sdk/bin/flutter" ]]; then
+  export PATH="$flutter_sdk/bin:$PATH"
+elif ! command -v flutter >/dev/null 2>&1; then
+  echo "错误：找不到项目锁定的 Flutter SDK（$flutter_sdk）。" >&2
+  echo "请先执行 'fvm install' 生成 .fvm/flutter_sdk 软链。" >&2
+  exit 1
+fi
 
 keystore="android/app/key.jks"
 if [[ ! -f "$keystore" ]]; then
@@ -63,7 +72,7 @@ echo "已写入 android/key.properties（alias=$alias）"
 bash lib/scripts/build.sh android
 
 # 把 Flutter SDK 补丁打到 fvm 管理的这份 SDK 上。--ci 跳过交互确认。
-fvm dart run lib/scripts/pre_build.dart apply-patches --platform android --ci
+dart run lib/scripts/pre_build.dart apply-patches --platform android --ci
 
 flutter build apk \
   --release \

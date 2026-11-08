@@ -131,11 +131,10 @@ List<SettingsModel> get styleSettings => [
         '当前: 主页${Pref.recommendCardWidth.toInt()}dp 其他${Pref.smallCardWidth.toInt()}dp，屏幕宽度:${MediaQuery.widthOf(Get.context!).toPrecision(2)}dp。宽度越小列数越多。',
     onTap: _showCardWidthDialog,
   ),
-  const SwitchModel(
+  const NormalModel(
     title: '播放页移除安全边距',
+    subtitle: '仅在播放器竖屏全屏时自动启用，退出全屏或切换横屏后恢复',
     leading: Icon(Icons.fit_screen_outlined),
-    setKey: SettingBoxKey.removeSafeArea,
-    defaultVal: false,
   ),
   const SwitchModel(
     title: '视频播放页使用深色主题',

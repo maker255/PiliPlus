@@ -98,11 +98,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (plPlayerController.removeSafeArea) {
-      padding = .zero;
-    } else {
-      padding = MediaQuery.viewPaddingOf(context);
-    }
+    _viewPadding = MediaQuery.viewPaddingOf(context);
     final size = MediaQuery.sizeOf(context);
     maxWidth = size.width;
     maxHeight = size.height;
@@ -209,7 +205,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   late double maxWidth;
   late double maxHeight;
   bool isWindowMode = false;
-  late EdgeInsets padding;
+  late EdgeInsets _viewPadding;
+  EdgeInsets get padding =>
+      plPlayerController.removeSafeArea ? .zero : _viewPadding;
   late bool isPortrait;
 
   @override

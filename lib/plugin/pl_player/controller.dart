@@ -1359,7 +1359,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   late final FullScreenMode mode = Pref.fullScreenMode;
   late final horizontalScreen = Pref.horizontalScreen;
-  late final removeSafeArea = Pref.removeSafeArea;
+  bool get removeSafeArea =>
+      isFullScreen.value && screenRatio >= 1 && !isPipMode;
 
   Future<void>? changeOrientation({
     required bool isVertical,
@@ -1421,9 +1422,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         // 退出全屏前先还原视频的缩放/旋转/平移，再执行退出逻辑
         onBeforeExitFullScreen?.call();
         if (PlatformUtils.isMobile) {
-          if (!removeSafeArea) {
-            showSystemBar();
-          }
+          showSystemBar();
           if (orientation == null && mode == .none) {
             return;
           }
@@ -1555,9 +1554,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     _playerCount = 0;
-    if (removeSafeArea) {
-      showSystemBar();
-    }
+    showSystemBar();
     danmakuController = null;
     _stopOrientationListener();
     _disableAutoEnterPip();
