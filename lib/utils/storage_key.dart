@@ -164,7 +164,7 @@ abstract final class SettingBoxKey {
       downloadServerUrl = 'downloadServerUrl',
       enableDownloadServer = 'enableDownloadServer',
       enableDocProvider = 'enableDocProvider',
-      enableEmoteTooltip = 'enableEmoteTooltip';
+      enableEmoteTooltip = 'enableEmoteTooltip',
       mineTabs = 'mineTabs',
       buvid = 'buvid',
       fpLocal = 'fpLocal',

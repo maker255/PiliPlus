@@ -148,14 +148,14 @@ abstract final class VideoHttp {
     void Function(int maxIdx, int minIdx)? onIdxUpdate,
   }) async {
     final recommend = Accounts.get(.recommend);
-    final buvid = recommend.buvid;
+    final buvid = LoginHttp.buvid;
     final fpLocal = Pref.getFpLocal(buvid);
     final params = <String, dynamic>{
       'build': Constants.appBuild,
       'c_locale': 'zh-Hans_CN',
       'channel': 'master',
-      'column': 4,
-      'device': 'pad',
+      'column': 2,
+      'device': 'phone',
       'device_name': DeviceUtils.deviceModel,
       'device_type': 0,
       'disable_rcmd': 0,
@@ -204,7 +204,6 @@ abstract final class VideoHttp {
       final list = <RcmdVideoItemAppModel>[];
       int? maxIdx;
       int? minIdx;
-
       for (final i in res.data['data']['items']) {
         final itemIdx = i['idx'];
         if (itemIdx is int && itemIdx > 0) {
@@ -215,7 +214,7 @@ abstract final class VideoHttp {
         // 屏蔽推广和拉黑用户
         if (_filterAppRcmd(i)) continue;
         final videoItem = RcmdVideoItemAppModel.fromJson(i);
-        if (!RecommendFilter.filterWithExempt(videoItem)) {
+        if (!RecommendFilter.filter(videoItem)) {
           list.add(videoItem);
         }
       }

@@ -1,4 +1,5 @@
 // ignore_for_file: constant_identifier_names, non_constant_identifier_names
+
 import 'dart:convert' show ascii, base64, utf8;
 
 import 'package:PiliPlus/utils/utils.dart';
@@ -146,7 +147,6 @@ abstract final class IdUtils {
   // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/grpc_api/readme.md#x-bili-trace-id-生成算法
   static String genTraceId() {
     final ts = (DateTime.now().millisecondsSinceEpoch ~/ 1000) >> 8;
-
     final trace =
         '${genHex(24)}'
         '${(ts & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'

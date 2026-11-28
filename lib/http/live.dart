@@ -201,7 +201,7 @@ abstract final class LiveHttp {
     required int pn,
     bool moduleSelect = false,
   }) async {
-    final buvid = recommend.buvid;
+    final buvid = LoginHttp.buvid;
     final fpLocal = Pref.getFpLocal(buvid);
     final params = {
       'access_key': ?recommend.accessKey,
@@ -276,7 +276,7 @@ abstract final class LiveHttp {
     required Object? parentAreaId,
     String? sortType,
   }) async {
-    final buvid = recommend.buvid;
+    final buvid = LoginHttp.buvid;
     final fpLocal = Pref.getFpLocal(buvid);
     final params = {
       'access_key': ?recommend.accessKey,

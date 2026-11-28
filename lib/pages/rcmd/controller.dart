@@ -113,9 +113,4 @@ class RcmdController extends CommonListController {
     _desktopFreshIdx = 0;
     return super.onReload();
   }
-
-  void toTopAndRefresh() {
-    scrollController.jumpToTop();
-    showRefresh();
-  }
 }

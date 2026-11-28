@@ -24,7 +24,7 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
     title = json['title'];
     final cardGoto = json['card_goto'];
     goto = cardGoto == 'inline_av_v2' ? 'av' : cardGoto;
-    owner = RcmdOwner.fromJson(json);
+    owner = RcmdOwner.fromJson(json, goto);
     rcmdReason = json['rcmd_reason'];
 
     if (rcmdReason == '竖屏') rcmdReason = null;
@@ -41,7 +41,6 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
     // 如果是，就无需再显示推荐原因，交由view统一处理即可
     if (isFollowed) rcmdReason = null;
 
-    goto = json['goto'];
     param = parseIntOrNull(json['param']) ?? aid;
     uri = json['uri'];
     talkBack = json['talk_back'];
@@ -66,8 +65,8 @@ class RcmdStat extends BaseStat {
 }
 
 class RcmdOwner extends BaseOwner {
-  RcmdOwner.fromJson(Map<String, dynamic> json) {
-    name = json['goto'] == 'av'
+  RcmdOwner.fromJson(Map<String, dynamic> json, String? goto) {
+    name = goto == 'av'
         ? (json['args']?['up_name'] ?? '')
         : (json['desc_button']?['text'] ?? '');
     mid = json['args']?['up_id'] ?? 0;
