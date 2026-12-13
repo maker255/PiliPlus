@@ -23,7 +23,6 @@ import 'package:PiliPlus/pages/live_room/contribution_rank/controller.dart';
 import 'package:PiliPlus/pages/live_room/contribution_rank/view.dart';
 import 'package:PiliPlus/pages/live_room/controller.dart';
 import 'package:PiliPlus/pages/live_room/superchat/superchat_card.dart';
-import 'package:PiliPlus/pages/live_room/superchat/superchat_panel.dart';
 import 'package:PiliPlus/pages/live_room/widgets/bottom_control.dart';
 import 'package:PiliPlus/pages/live_room/widgets/chat_panel.dart';
 import 'package:PiliPlus/pages/live_room/widgets/header_control.dart';
@@ -76,7 +75,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   late final GlobalKey pageKey = GlobalKey();
   late final GlobalKey chatKey = GlobalKey();
-  late final GlobalKey scKey = GlobalKey();
   late final GlobalKey playerKey = GlobalKey();
 
   @override
@@ -755,10 +753,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   CustomHorizontalDragGestureRecognizer.new,
               children: [
                 KeepAliveWrapper(child: chat()),
-                SuperChatPanel(
-                  key: scKey,
-                  controller: _liveRoomController,
-                ),
+                // 清屏区域：不展示 SC 画框
+                const SizedBox.expand(),
               ],
             )
           : chat(),

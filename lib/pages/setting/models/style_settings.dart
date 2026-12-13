@@ -133,7 +133,7 @@ List<SettingsModel> get styleSettings => [
   ),
   const NormalModel(
     title: '播放页移除安全边距',
-    subtitle: '仅在播放器竖屏全屏时自动启用，退出全屏或切换横屏后恢复',
+    subtitle: '观看直播或竖屏视频进入全屏时自动启用，退出全屏后恢复',
     leading: Icon(Icons.fit_screen_outlined),
   ),
   const SwitchModel(

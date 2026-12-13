@@ -1359,8 +1359,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   late final FullScreenMode mode = Pref.fullScreenMode;
   late final horizontalScreen = Pref.horizontalScreen;
+
+  /// 直播或竖屏视频全屏时自动移除安全边距，退出全屏后恢复
   bool get removeSafeArea =>
-      isFullScreen.value && screenRatio >= 1 && !isPipMode;
+      isFullScreen.value && (isLive || _isVertical) && !isPipMode;
 
   Future<void>? changeOrientation({
     required bool isVertical,

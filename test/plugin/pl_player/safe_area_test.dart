@@ -29,7 +29,7 @@ void main() {
   });
 
   for (final previousSetting in [false, true]) {
-    testWidgets('安全边距随竖屏全屏状态恢复，旧设置为 $previousSetting', (tester) async {
+    testWidgets('直播或竖屏视频全屏时移除安全边距，旧设置为 $previousSetting', (tester) async {
       await tester.runAsync(
         () => GStorage.setting.put('removeSafeArea', previousSetting),
       );
@@ -67,17 +67,20 @@ void main() {
       await pumpControls();
       expect(find.byType(ViewSafeArea), findsOneWidget);
 
+      // 普通横屏视频全屏：保留安全边距
       await player.triggerFullScreen(inAppFullScreen: true);
       await tester.pump();
-      expect(find.byType(ViewSafeArea), findsNothing);
-
-      player
-        ..screenRatio = 9 / 16
-        ..isVertical = true;
-      await pumpControls();
       expect(find.byType(ViewSafeArea), findsOneWidget);
 
-      player.screenRatio = 16 / 9;
+      // 竖屏视频全屏：移除安全边距
+      player.isVertical = true;
+      await pumpControls();
+      expect(find.byType(ViewSafeArea), findsNothing);
+
+      // 直播全屏（横屏流）：移除安全边距
+      player
+        ..isVertical = false
+        ..isLive = true;
       await pumpControls();
       expect(find.byType(ViewSafeArea), findsNothing);
 
@@ -89,6 +92,7 @@ void main() {
       await player.triggerFullScreen(status: false);
       await tester.pump();
       expect(find.byType(ViewSafeArea), findsOneWidget);
+      player.isLive = false;
       expect(GStorage.setting.get('removeSafeArea'), previousSetting);
     });
   }
