@@ -367,6 +367,14 @@ class HeaderControlState extends State<HeaderControl>
     }
   }
 
+  void toggleShowDanmaku() {
+    final newVal = !plPlayerController.enableShowDanmaku.value;
+    plPlayerController.enableShowDanmaku.value = newVal;
+    if (!plPlayerController.tempPlayerConf) {
+      setting.put(SettingBoxKey.enableShowDanmaku, newVal);
+    }
+  }
+
   /// 设置面板
   void showSettingSheet() {
     showBottomSheet(
@@ -688,6 +696,31 @@ class HeaderControlState extends State<HeaderControl>
                   },
                   leading: const Icon(CustomIcons.dm_on, size: 20),
                   title: const Text('弹幕列表', style: titleStyle),
+                ),
+                Obx(
+                  () {
+                    final enableShowDanmaku =
+                        plPlayerController.enableShowDanmaku.value;
+                    return ListTile(
+                      dense: true,
+                      onTap: toggleShowDanmaku,
+                      leading: Icon(
+                        enableShowDanmaku
+                            ? CustomIcons.dm_on
+                            : CustomIcons.dm_off,
+                        size: 20,
+                      ),
+                      title: const Text('弹幕开关', style: titleStyle),
+                      trailing: Transform.scale(
+                        scale: 0.8,
+                        alignment: Alignment.centerRight,
+                        child: Switch(
+                          value: enableShowDanmaku,
+                          onChanged: (_) => toggleShowDanmaku(),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 ListTile(
                   dense: true,
@@ -1731,6 +1764,20 @@ class HeaderControlState extends State<HeaderControl>
     const btnHeight = 34.0;
     const btnStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
 
+    final shareBtn = SizedBox(
+      width: btnWidth,
+      height: btnHeight,
+      child: ActionItem(
+        expand: false,
+        icon: const Icon(
+          FontAwesomeIcons.shareFromSquare,
+          color: Colors.white,
+        ),
+        onTap: () => introController.actionShareVideo(context),
+        semanticsLabel: '分享',
+      ),
+    );
+
     return Padding(
       padding: const .symmetric(vertical: 12),
       child: Column(
@@ -1894,6 +1941,8 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
               ],
+              // 全屏时：分享按钮移到第一行，使上下两行各 4 个按钮
+              if (showFSActionItem && isFullScreen) shareBtn,
               if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
                 SizedBox(
                   width: btnWidth,
@@ -1909,56 +1958,51 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
                 ),
+              ],
+              // 全屏时弹幕开关、弹幕设置移至“更多设置”弹窗
+              if (!isFullScreen) ...[
+                if (!isPortrait || PlatformUtils.isDesktop)
+                  SizedBox(
+                    width: btnWidth,
+                    height: btnHeight,
+                    child: Obx(
+                      () {
+                        final enableShowDanmaku =
+                            plPlayerController.enableShowDanmaku.value;
+                        return IconButton(
+                          tooltip: "${enableShowDanmaku ? '关闭' : '开启'}弹幕",
+                          style: btnStyle,
+                          onPressed: toggleShowDanmaku,
+                          icon: enableShowDanmaku
+                              ? const Icon(
+                                  size: 20,
+                                  CustomIcons.dm_on,
+                                  color: Colors.white,
+                                )
+                              : const Icon(
+                                  size: 20,
+                                  CustomIcons.dm_off,
+                                  color: Colors.white,
+                                ),
+                        );
+                      },
+                    ),
+                  ),
                 SizedBox(
                   width: btnWidth,
                   height: btnHeight,
-                  child: Obx(
-                    () {
-                      final enableShowDanmaku =
-                          plPlayerController.enableShowDanmaku.value;
-                      return IconButton(
-                        tooltip: "${enableShowDanmaku ? '关闭' : '开启'}弹幕",
-                        style: btnStyle,
-                        onPressed: () {
-                          final newVal = !enableShowDanmaku;
-                          plPlayerController.enableShowDanmaku.value = newVal;
-                          if (!plPlayerController.tempPlayerConf) {
-                            setting.put(
-                              SettingBoxKey.enableShowDanmaku,
-                              newVal,
-                            );
-                          }
-                        },
-                        icon: enableShowDanmaku
-                            ? const Icon(
-                                size: 20,
-                                CustomIcons.dm_on,
-                                color: Colors.white,
-                              )
-                            : const Icon(
-                                size: 20,
-                                CustomIcons.dm_off,
-                                color: Colors.white,
-                              ),
-                      );
-                    },
+                  child: IconButton(
+                    tooltip: '弹幕设置',
+                    style: btnStyle,
+                    onPressed: showSetDanmaku,
+                    icon: const Icon(
+                      size: 20,
+                      CustomIcons.dm_settings,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
-              SizedBox(
-                width: btnWidth,
-                height: btnHeight,
-                child: IconButton(
-                  tooltip: '弹幕设置',
-                  style: btnStyle,
-                  onPressed: showSetDanmaku,
-                  icon: const Icon(
-                    size: 20,
-                    CustomIcons.dm_settings,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
               if (Platform.isAndroid ||
                   (PlatformUtils.isDesktop && !isFullScreen))
                 SizedBox(
@@ -2090,19 +2134,7 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
                 ),
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: ActionItem(
-                    expand: false,
-                    icon: const Icon(
-                      FontAwesomeIcons.shareFromSquare,
-                      color: Colors.white,
-                    ),
-                    onTap: () => introController.actionShareVideo(context),
-                    semanticsLabel: '分享',
-                  ),
-                ),
+                if (!isFullScreen) shareBtn,
               ],
             ),
         ],
