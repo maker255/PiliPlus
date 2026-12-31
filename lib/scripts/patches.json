@@ -184,6 +184,11 @@
       "file": "cupertino/bottom_sheet_ios_flutter.patch",
       "target": "pub",
       "package": "cupertino_ui"
+    },
+    "getx_layered_page_transition": {
+      "file": "getx/layered_page_transition.patch",
+      "target": "package",
+      "package": "get"
     }
   },
   "platform": {
@@ -210,6 +215,9 @@
         "text_painter",
         "sliver",
         "refresh_indicator"
+      ],
+      "package_patches": [
+        "getx_layered_page_transition"
       ]
     },
     "android": {

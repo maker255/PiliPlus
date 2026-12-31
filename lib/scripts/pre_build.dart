@@ -764,6 +764,7 @@ Future<void> applyPatches(Map<String, String> opts) async {
   await sdk.resetHard();
   await applySdkPatches(platform, matrix, sdk);
   await applyPubPatches(platform, matrix, sdk, cache: pubCache);
+  await applyPackagePatches(platform, matrix, sdk, cache: pubCache);
 
   if (copyRoot != null) {
     final copyVersion = copyRoot.split(Platform.pathSeparator).last;
@@ -802,6 +803,7 @@ Future<void> applyPatches(Map<String, String> opts) async {
     '== apply-patches done: ${keys.length} patches '
     '(${keys.where((k) => matrix.targetFor(k) == 'sdk').length} sdk, '
     '${keys.where((k) => matrix.targetFor(k) == 'pub').length} pub, '
+    '${keys.where((k) => matrix.targetFor(k) == 'package').length} package, '
     '${keys.where((k) => matrix.targetFor(k) == 'project').length} project) ==',
   );
 }
@@ -898,6 +900,69 @@ Future<List<String>> applyPubPatches(
   }
 
   return applied;
+}
+
+/// Apply every `target == "package"` patch for [platform]. The package root is
+/// resolved from the project's `.dart_tool/package_config.json`, so this works
+/// for git dependencies (e.g. the forked `get`) that [PubCache.findPackage]
+/// cannot locate. Idempotent: a patch that already reverse-applies is skipped.
+Future<void> applyPackagePatches(
+  String platform,
+  PatchesMatrix matrix,
+  FlutterSdk sdk, {
+  PubCache? cache,
+}) async {
+  final ids = matrix
+      .allKeysFor(platform)
+      .where((id) => matrix.targetFor(id) == 'package')
+      .toList();
+  if (ids.isEmpty) return;
+
+  final configFile = File('$projectRoot/.dart_tool/package_config.json');
+  if (!configFile.existsSync()) {
+    final fb = sdk.flutterBin();
+    if (fb == null) _r.error('cannot locate flutter binary in ${sdk.root}');
+    final rc = await _r.run(projectRoot, [
+      fb,
+      'pub',
+      'get',
+    ], environment: (cache ?? PubCache.resolve(platform)).env());
+    if (rc.exitCode != 0) _r.error('flutter pub get failed\n${rc.stderr}');
+  }
+  final packages =
+      (jsonDecode(configFile.readAsStringSync()) as Map<String, dynamic>)['packages']
+          as List;
+
+  for (final id in ids) {
+    final pkg = matrix.packageFor(id);
+    final entry = packages.cast<Map<String, dynamic>>().firstWhere(
+      (e) => e['name'] == pkg,
+      orElse: () => _r.error('$pkg not found in package_config.json'),
+    );
+    final pkgDir = configFile.parent.uri
+        .resolve(entry['rootUri'] as String)
+        .toFilePath();
+    final file = matrix.fileFor(id);
+    final abs = '$projectRoot/lib/scripts/$file';
+    await normalizePatch(File(abs));
+    final env = {'GIT_CEILING_DIRECTORIES': Directory(pkgDir).parent.path};
+    final applied = await _r.run(pkgDir, [
+      'git',
+      'apply',
+      '--reverse',
+      '--check',
+      abs,
+    ], environment: env);
+    if (applied.exitCode == 0) {
+      _r.info('$file already applied -> $pkg');
+      continue;
+    }
+    final ar = await _r.run(pkgDir, ['git', 'apply', abs], environment: env);
+    if (ar.exitCode != 0) {
+      _r.error('failed to apply $file -> $pkg ($pkgDir)\n${ar.stderr}');
+    }
+    _r.success('$file -> $pkg');
+  }
 }
 
 // ---------------------------------------------------------------------------
