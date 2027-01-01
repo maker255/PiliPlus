@@ -625,13 +625,13 @@ class AudioController extends GetxController
             case PlayRepeat.pause:
               break;
             case PlayRepeat.listOrder:
-              playNext(nextPart: true);
+              playNext();
               break;
             case PlayRepeat.singleCycle:
               onPlay();
               break;
             case PlayRepeat.listCycle:
-              if (!playNext(nextPart: true)) {
+              if (!playNext()) {
                 if (index != null && index != 0 && playlist != null) {
                   playIndex(0);
                 } else {
@@ -871,7 +871,32 @@ class AudioController extends GetxController
     return player?.playOrPause();
   }
 
+  /// 在当前稿件的分P之间切换，[offset] 为 -1（上一P）或 1（下一P）。
+  /// 越界或非多P时返回 false，由调用方切换到播放列表中的相邻条目。
+  bool _playPart(int offset) {
+    if (audioItem.value case DetailItem(:final parts) when parts.length > 1) {
+      final subId = this.subId.firstOrNull;
+      final curr = parts.indexWhere((e) => e.subId == subId);
+      final target = curr + offset;
+      if (curr != -1 && target >= 0 && target < parts.length) {
+        final part = parts[target];
+        oid = part.oid;
+        this.subId = [part.subId];
+        _heartDuration = 0;
+        _queryPlayUrl().then((res) {
+          if (res) {
+            _videoDetailController = null;
+            _updateCurrItem(audioItem.value!);
+          }
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+
   bool playPrev() {
+    if (_playPart(-1)) return true;
     if (index != null && playlist != null && player != null) {
       final prev = index! - 1;
       if (prev >= 0) {
@@ -882,27 +907,8 @@ class AudioController extends GetxController
     return false;
   }
 
-  bool playNext({bool nextPart = false}) {
-    if (nextPart) {
-      if (audioItem.value case DetailItem(:final parts)) {
-        if (parts.length > 1) {
-          final subId = this.subId.firstOrNull;
-          final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
-          if (nextIndex != 0 && nextIndex < parts.length) {
-            final nextPart = parts[nextIndex];
-            oid = nextPart.oid;
-            this.subId = [nextPart.subId];
-            _heartDuration = 0;
-            _queryPlayUrl().then((res) {
-              if (res) {
-                _videoDetailController = null;
-              }
-            });
-            return true;
-          }
-        }
-      }
-    }
+  bool playNext() {
+    if (_playPart(1)) return true;
     if (index != null && playlist != null && player != null) {
       final next = index! + 1;
       if (next < playlist!.length) {
