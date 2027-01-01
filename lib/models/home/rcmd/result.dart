@@ -17,18 +17,24 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
     cid = json['player_args']?['cid'];
     cover = json['cover'];
     stat = RcmdStat.fromJson(json);
+
     // 改用player_args中的duration作为原始数据（秒数）
     duration = json['player_args']?['duration'] ?? 0;
     //duration = json['cover_right_text'];
     title = json['title'];
+    final cardGoto = json['card_goto'];
+    goto = cardGoto == 'inline_av_v2' ? 'av' : cardGoto;
     owner = RcmdOwner.fromJson(json);
     rcmdReason = json['rcmd_reason'];
+
+    if (rcmdReason == '竖屏') rcmdReason = null;
     //     json['bottom_rcmd_reason'] ??
     //     json['top_rcmd_reason'];
     if (rcmdReason != null && rcmdReason!.contains('赞')) {
       // 有时能在推荐原因里获得点赞数
       (stat as RcmdStat).like = NumUtils.parseNum(rcmdReason!);
     }
+
     // 由于app端api并不会直接返回与owner的关注状态
     // 所以借用推荐原因是否为“已关注”、“新关注”判别关注状态，从而与web端接口等效
     isFollowed = const {'已关注', '新关注'}.contains(rcmdReason);
@@ -36,7 +42,7 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
     if (isFollowed) rcmdReason = null;
 
     goto = json['goto'];
-    param = int.parse(json['param']);
+    param = parseIntOrNull(json['param']) ?? aid;
     uri = json['uri'];
     talkBack = json['talk_back'];
 

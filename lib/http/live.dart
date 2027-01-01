@@ -28,6 +28,9 @@ import 'package:PiliPlus/models_new/live/live_superchat/data.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/app_sign.dart';
+import 'package:PiliPlus/utils/device_utils.dart';
+import 'package:PiliPlus/utils/id_utils.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -198,15 +201,17 @@ abstract final class LiveHttp {
     required int pn,
     bool moduleSelect = false,
   }) async {
+    final buvid = recommend.buvid;
+    final fpLocal = Pref.getFpLocal(buvid);
     final params = {
       'access_key': ?recommend.accessKey,
       'channel': 'master',
       'actionKey': 'appkey',
-      'build': 8430300,
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
+      'build': Constants.appBuild,
+      'version': Constants.appVersion,
+      'c_locale': 'zh-Hans_CN',
       'device': 'android',
-      'device_name': 'android',
+      'device_name': DeviceUtils.deviceModel,
       'device_type': 0,
       'fnval': 912,
       'disable_rcmd': 0,
@@ -217,7 +222,7 @@ abstract final class LiveHttp {
       'page': pn,
       'platform': 'android',
       if (recommend.isLogin) 'relation_page': 1,
-      's_locale': 'zh_CN',
+      's_locale': 'zh-Hans_CN',
       'scale': 2,
       'statistics': Constants.statisticsApp,
     };
@@ -227,14 +232,14 @@ abstract final class LiveHttp {
       queryParameters: params,
       options: Options(
         headers: {
-          'buvid': LoginHttp.buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
+          'buvid': buvid,
+          'fp_local': fpLocal,
+          'fp_remote': fpLocal,
+          'session_id': DeviceUtils.sessionId,
           'env': 'prod',
-          'app-key': 'android',
-          'User-Agent': Constants.userAgentApp,
-          'x-bili-trace-id': Constants.traceId,
+          'app-key': 'android64',
+          'User-Agent': DeviceUtils.appUserAgent,
+          'x-bili-trace-id': IdUtils.genTraceId(),
           'x-bili-aurora-eid': '',
           'x-bili-aurora-zone': '',
           'bili-http-engine': 'cronet',
@@ -271,17 +276,19 @@ abstract final class LiveHttp {
     required Object? parentAreaId,
     String? sortType,
   }) async {
+    final buvid = recommend.buvid;
+    final fpLocal = Pref.getFpLocal(buvid);
     final params = {
       'access_key': ?recommend.accessKey,
       'actionKey': 'appkey',
       'channel': 'master',
       'area_id': ?areaId,
       'parent_area_id': ?parentAreaId,
-      'build': 8430300,
-      'version': '8.43.0',
-      'c_locale': 'zh_CN',
+      'build': Constants.appBuild,
+      'version': Constants.appVersion,
+      'c_locale': 'zh-Hans_CN',
       'device': 'android',
-      'device_name': 'android',
+      'device_name': DeviceUtils.deviceModel,
       'device_type': 0,
       'fnval': 912,
       'disable_rcmd': 0,
@@ -295,7 +302,7 @@ abstract final class LiveHttp {
       'qn': 0,
       'sort_type': ?sortType,
       'tag_version': 1,
-      's_locale': 'zh_CN',
+      's_locale': 'zh-Hans_CN',
       'scale': 2,
       'statistics': Constants.statisticsApp,
     };
@@ -305,14 +312,14 @@ abstract final class LiveHttp {
       queryParameters: params,
       options: Options(
         headers: {
-          'buvid': LoginHttp.buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
+          'buvid': buvid,
+          'fp_local': fpLocal,
+          'fp_remote': fpLocal,
+          'session_id': DeviceUtils.sessionId,
           'env': 'prod',
-          'app-key': 'android',
-          'User-Agent': Constants.userAgentApp,
-          'x-bili-trace-id': Constants.traceId,
+          'app-key': 'android64',
+          'User-Agent': DeviceUtils.appUserAgent,
+          'x-bili-trace-id': IdUtils.genTraceId(),
           'x-bili-aurora-eid': '',
           'x-bili-aurora-zone': '',
           'bili-http-engine': 'cronet',

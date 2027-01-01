@@ -165,6 +165,15 @@ abstract final class SettingBoxKey {
       enableDownloadServer = 'enableDownloadServer',
       enableDocProvider = 'enableDocProvider',
       enableEmoteTooltip = 'enableEmoteTooltip';
+      mineTabs = 'mineTabs',
+      buvid = 'buvid',
+      fpLocal = 'fpLocal',
+      fpLocalBuvid = 'fpLocalBuvid',
+      blockAtOnlyReply = 'blockAtOnlyReply',
+      blockReplyAtCount = 'blockReplyAtCount',
+      filterIntro = 'filterIntro',
+      showRefreshFAB = 'showRefreshFAB',
+      autoWearMedal = 'autoWearMedal';
 
   static const String minimizeOnExit = 'minimizeOnExit',
       windowSize = 'windowSize',

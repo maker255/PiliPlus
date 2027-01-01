@@ -38,6 +38,7 @@ import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
 import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
+import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/login_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -965,12 +966,37 @@ abstract final class Pref {
       _setting.get(SettingBoxKey.silentDownImg, defaultValue: false);
 
   static String get buvid {
-    String? buvid = _localCache.get(LocalCacheKey.buvid);
-    if (buvid == null) {
-      buvid = LoginUtils.generateBuvid();
-      _localCache.put(LocalCacheKey.buvid, buvid);
+    String? value = _setting.get(SettingBoxKey.buvid);
+    if (value != null) return value;
+
+    value = _localCache.get(SettingBoxKey.buvid);
+    if (value != null) {
+      _setting.put(SettingBoxKey.buvid, value);
+      _localCache.delete(SettingBoxKey.buvid);
+    } else {
+      value = LoginUtils.generateBuvid();
+      GStorage.setting.put(SettingBoxKey.buvid, value);
     }
-    return buvid;
+
+    return value;
+  }
+
+  static String getFpLocal(String buvid) {
+    final storedBuvid = _setting.get(SettingBoxKey.fpLocalBuvid);
+    final storedFp = _setting.get(SettingBoxKey.fpLocal);
+    if (storedBuvid == buvid && storedFp is String && storedFp.length == 64) {
+      return storedFp;
+    }
+
+    final value = IdUtils.genFpLocal(
+      buvid,
+      model: DeviceUtils.deviceModel,
+      band: DeviceUtils.deviceBand,
+    );
+    _setting
+      ..put(SettingBoxKey.fpLocal, value)
+      ..put(SettingBoxKey.fpLocalBuvid, buvid);
+    return value;
   }
 
   static bool get showMemberShop =>

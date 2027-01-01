@@ -29,6 +29,7 @@ import 'package:PiliPlus/models_new/video/video_relation/data.dart';
 import 'package:PiliPlus/models_new/video/video_shot/data.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/app_sign.dart';
+import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
@@ -59,6 +60,7 @@ abstract final class VideoHttp {
     required int ps,
     required int freshIdx,
     bool desktop = false,
+    int? freshType,
   }) async {
     final Map<String, Object> params;
     if (desktop) {
@@ -68,7 +70,7 @@ abstract final class VideoHttp {
         'ps': ps,
         'fresh_idx': freshIdx,
         // 0 初次进入、3 下拉刷新、4 加载更多
-        'fresh_type': freshIdx == 0 ? 0 : 4,
+        'fresh_type': freshType ?? (freshIdx == 0 ? 0 : 4),
         'x_num': 3,
         'y_num': 4,
         'pc_wx_install': 0,
@@ -108,35 +110,73 @@ abstract final class VideoHttp {
     }
   }
 
+  static bool _filterWebRcmd(dynamic i) {
+    if (i['goto'] != 'av') return true;
+    if (i['owner'] != null &&
+        GlobalData().blackMids.contains(i['owner']['mid'])) {
+      return true;
+    }
+    return false;
+  }
+
+  static bool _filterAppRcmd(dynamic i) {
+    final cardGoto = i['card_goto'];
+    final adInfo = i['ad_info'];
+    if ((cardGoto is String && cardGoto.startsWith('ad_')) ||
+        (adInfo is Map &&
+            (adInfo['creative_id'] != null || adInfo['is_ad'] == true)) ||
+        i['can_play'] != 1) {
+      return true;
+    }
+    if (i['args'] != null &&
+        GlobalData().blackMids.contains(i['args']['up_id'])) {
+      return true;
+    }
+    if (enableFilter &&
+        i['args']?['tname'] != null &&
+        zoneRegExp.hasMatch(i['args']['tname'])) {
+      return true;
+    }
+    return false;
+  }
+
   // 添加额外的loginState变量模拟未登录状态
   static Future<LoadingState<List<RcmdVideoItemAppModel>>> rcmdVideoListApp({
-    required int freshIdx,
+    required int idx,
+    bool pull = true,
+    bool isColdStart = false,
+    void Function(int maxIdx, int minIdx)? onIdxUpdate,
   }) async {
-    final params = {
-      'build': 2001100,
-      'c_locale': 'zh_CN',
+    final recommend = Accounts.get(.recommend);
+    final buvid = recommend.buvid;
+    final fpLocal = Pref.getFpLocal(buvid);
+    final params = <String, dynamic>{
+      'build': Constants.appBuild,
+      'c_locale': 'zh-Hans_CN',
       'channel': 'master',
       'column': 4,
       'device': 'pad',
-      'device_name': 'android',
+      'device_name': DeviceUtils.deviceModel,
       'device_type': 0,
       'disable_rcmd': 0,
-      'flush': 5,
+      'flush': isColdStart ? 0 : (pull ? 6 : 5),
       'fnval': 976,
       'fnver': 0,
       'force_host': 2, //使用https
       'fourk': 1,
       'guidance': 0,
-      'https_url_req': 0,
-      'idx': freshIdx,
-      'mobi_app': 'android_hd',
+      'https_url_req': 1,
+      'idx': idx,
+      'login_event': isColdStart ? (recommend.isLogin ? 2 : 1) : 0,
+      'mobi_app': 'android',
       'network': 'wifi',
+      'open_event': isColdStart ? 'cold' : '',
       'platform': 'android',
       'player_net': 1,
-      'pull': freshIdx == 0 ? 'true' : 'false',
+      'pull': pull ? 'true' : 'false',
       'qn': 32,
       'recsys_mode': 0,
-      's_locale': 'zh_CN',
+      's_locale': 'zh-Hans_CN',
       'splash_id': '',
       'statistics': Constants.statistics,
       'voice_balance': 0,
@@ -146,14 +186,14 @@ abstract final class VideoHttp {
       queryParameters: params,
       options: Options(
         headers: {
-          'buvid': LoginHttp.buvid,
-          'fp_local': '1111111111111111111111111111111111111111111111111111111111111111',
-          'fp_remote': '1111111111111111111111111111111111111111111111111111111111111111',
-          'session_id': '11111111',
+          'buvid': buvid,
+          'fp_local': fpLocal,
+          'fp_remote': fpLocal,
+          'session_id': DeviceUtils.sessionId,
           'env': 'prod',
-          'app-key': 'android_hd',
-          'User-Agent': Constants.userAgent,
-          'x-bili-trace-id': Constants.traceId,
+          'app-key': 'android64',
+          'User-Agent': DeviceUtils.appUserAgent,
+          'x-bili-trace-id': IdUtils.genTraceId(),
           'x-bili-aurora-eid': '',
           'x-bili-aurora-zone': '',
           'bili-http-engine': 'cronet',
@@ -162,24 +202,25 @@ abstract final class VideoHttp {
     );
     if (res.data['code'] == 0) {
       final list = <RcmdVideoItemAppModel>[];
+      int? maxIdx;
+      int? minIdx;
+
       for (final i in res.data['data']['items']) {
-        // 屏蔽推广和拉黑用户
-        if (i['card_goto'] != 'ad_av' &&
-            i['card_goto'] != 'ad_web_s' &&
-            i['ad_info'] == null &&
-            i['can_play'] == 1 &&
-            (i['args'] != null &&
-                !GlobalData().blackMids.contains(i['args']['up_id']))) {
-          if (enableFilter &&
-              i['args']?['tname'] != null &&
-              zoneRegExp.hasMatch(i['args']['tname'])) {
-            continue;
-          }
-          RcmdVideoItemAppModel videoItem = RcmdVideoItemAppModel.fromJson(i);
-          if (!RecommendFilter.filter(videoItem)) {
-            list.add(videoItem);
-          }
+        final itemIdx = i['idx'];
+        if (itemIdx is int && itemIdx > 0) {
+          if (maxIdx == null || itemIdx > maxIdx) maxIdx = itemIdx;
+          if (minIdx == null || itemIdx < minIdx) minIdx = itemIdx;
         }
+
+        // 屏蔽推广和拉黑用户
+        if (_filterAppRcmd(i)) continue;
+        final videoItem = RcmdVideoItemAppModel.fromJson(i);
+        if (!RecommendFilter.filterWithExempt(videoItem)) {
+          list.add(videoItem);
+        }
+      }
+      if (maxIdx != null && minIdx != null) {
+        onIdxUpdate?.call(maxIdx, minIdx);
       }
       return Success(list);
     } else {
